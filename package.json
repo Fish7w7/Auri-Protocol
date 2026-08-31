@@ -1,6 +1,6 @@
 {
   "name": "@auri/protocol",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Contrato de comunicação tipado e validado do ecossistema Auri.",
   "private": true,
   "type": "module",

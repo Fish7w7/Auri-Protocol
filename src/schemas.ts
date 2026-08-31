@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import {
-  CAPABILITIES,
+  KNOWN_CAPABILITIES,
   PEER_KINDS,
   PROTOCOL_ERROR_CODES,
   PROTOCOL_LIMITS,
@@ -20,15 +20,19 @@ export const titleSchema = boundedNonEmptyString(PROTOCOL_LIMITS.title);
 export const nameSchema = boundedNonEmptyString(PROTOCOL_LIMITS.name);
 export const chapterTextSchema = boundedNonEmptyString(PROTOCOL_LIMITS.chapter);
 
-export const httpUrlSchema = z
-  .string()
-  .min(1)
-  .max(PROTOCOL_LIMITS.url)
-  .url()
-  .refine((value) => {
-    const protocol = new URL(value).protocol;
-    return protocol === "http:" || protocol === "https:";
-  }, "Must be an HTTP(S) URL");
+const createHttpUrlSchema = (maximum: number) =>
+  z
+    .string()
+    .min(1)
+    .max(maximum)
+    .url()
+    .refine((value) => {
+      const protocol = new URL(value).protocol;
+      return protocol === "http:" || protocol === "https:";
+    }, "Must be an HTTP(S) URL");
+
+export const httpUrlSchema = createHttpUrlSchema(PROTOCOL_LIMITS.url);
+export const coverUrlSchema = createHttpUrlSchema(PROTOCOL_LIMITS.coverUrl);
 
 export const domainSchema = z
   .string()
@@ -46,7 +50,23 @@ export const domainSchema = z
     { message: "Must be a hostname without scheme, path, or port" },
   );
 
-export const capabilitySchema = z.enum(CAPABILITIES);
+/** Nome de capability recebido no wire, aberto para evolução futura. */
+export const capabilitySchema = z
+  .string()
+  .min(1)
+  .max(PROTOCOL_LIMITS.capability)
+  .regex(/^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)+$/u);
+
+/** Capabilities que esta versão do pacote conhece semanticamente. */
+export const knownCapabilitySchema = z.enum(KNOWN_CAPABILITIES);
+
+export type WireCapability = z.infer<typeof capabilitySchema>;
+
+export const isKnownCapability = (
+  capability: WireCapability,
+): capability is z.infer<typeof knownCapabilitySchema> =>
+  knownCapabilitySchema.safeParse(capability).success;
+
 export const peerKindSchema = z.enum(PEER_KINDS);
 export const protocolErrorCodeSchema = z.enum(PROTOCOL_ERROR_CODES);
 

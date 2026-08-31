@@ -4,12 +4,17 @@ import {
   CAPABILITIES,
   MAX_PROTOCOL_MESSAGE_BYTES,
   PROTOCOL_ERROR_CODES,
+  PROTOCOL_LIMITS,
   PROTOCOL_VERSION,
   capabilitySchema,
+  coverUrlSchema,
   createErrorResponse,
   createRequest,
   createSuccessResponse,
+  desktopOpenAddWorkParamsSchema,
   detectedChapterSchema,
+  isKnownCapability,
+  knownCapabilitySchema,
   pageContextSchema,
   parseProtocolMessage,
   parseRequest,
@@ -50,6 +55,20 @@ const source = {
   lastReadUrl: pageContext.url,
 };
 
+const coverUrl = "https://cdn.example.com/covers/example-work.webp";
+
+const legacyKnownCapabilities = [
+  "work.resolve",
+  "work.open",
+  "source.add",
+  "progress.update",
+  "desktop.openAddWork",
+] as const;
+
+const legacyDesktopOpenAddWorkParamsSchema = desktopOpenAddWorkParamsSchema.omit({
+  coverUrl: true,
+});
+
 describe("schemas reutilizáveis", () => {
   test("valida PageContext, DetectedChapter, WorkSummary e SourceSummary", () => {
     expect(pageContextSchema.parse(pageContext)).toEqual(pageContext);
@@ -69,12 +88,16 @@ describe("schemas reutilizáveis", () => {
     ).toBe(false);
   });
 
-  test("valida apenas capabilities conhecidas", () => {
+  test("separa nomes wire de capabilities conhecidas", () => {
     for (const capability of CAPABILITIES) {
       expect(capabilitySchema.parse(capability)).toBe(capability);
+      expect(knownCapabilitySchema.parse(capability)).toBe(capability);
+      expect(isKnownCapability(capability)).toBe(true);
     }
-    expect(capabilitySchema.safeParse("system.hello").success).toBe(false);
-    expect(capabilitySchema.safeParse("work.delete").success).toBe(false);
+    expect(capabilitySchema.parse("library.sync")).toBe("library.sync");
+    expect(knownCapabilitySchema.safeParse("library.sync").success).toBe(false);
+    expect(isKnownCapability("library.sync")).toBe(false);
+    expect(capabilitySchema.safeParse("not a capability").success).toBe(false);
   });
 
   test("mantém limites e constantes públicas", () => {
@@ -236,15 +259,43 @@ describe("métodos v1", () => {
     expect(parseResponse(response)).toEqual(response);
   });
 
-  test("desktop.openAddWork transporta um draft limitado", () => {
+  test("desktop.openAddWork transporta um draft limitado com coverUrl", () => {
     const request = createRequest("add-work-1", "desktop.openAddWork", {
       title: work.title,
       pageUrl: pageContext.url,
       canonicalUrl: pageContext.canonicalUrl,
       detectedChapter: pageContext.detectedChapter,
       sourceName: source.name,
+      coverUrl,
     });
     expect(parseRequest(request)).toEqual(request);
+  });
+
+  test("desktop.openAddWork mantém coverUrl opcional", () => {
+    const request = createRequest("add-work-2", "desktop.openAddWork", {
+      pageUrl: pageContext.url,
+    });
+
+    expect(parseRequest(request)).toEqual(request);
+    expect(request.params).not.toHaveProperty("coverUrl");
+  });
+
+  test.each(["data:image/png;base64,AAAA", "blob:https://example.com/id", "file:///cover.jpg"])(
+    "desktop.openAddWork rejeita coverUrl não HTTP(S): %s",
+    (invalidCoverUrl) => {
+      expect(
+        desktopOpenAddWorkParamsSchema.safeParse({
+          pageUrl: pageContext.url,
+          coverUrl: invalidCoverUrl,
+        }).success,
+      ).toBe(false);
+    },
+  );
+
+  test("desktop.openAddWork rejeita coverUrl acima do limite", () => {
+    const oversizedCoverUrl = `https://cdn.example.com/${"a".repeat(PROTOCOL_LIMITS.coverUrl)}`;
+
+    expect(coverUrlSchema.safeParse(oversizedCoverUrl).success).toBe(false);
   });
 
   test("source.add não aceita invariantes internas", () => {
@@ -277,6 +328,61 @@ describe("métodos v1", () => {
 
     expect(parseRequest(special)).toEqual(special);
     expect(parseRequest(decimal)).toEqual(decimal);
+  });
+});
+
+describe("compatibilidade entre versões", () => {
+  test("NEW DESKTOP → OLD EXTENSION ignora capability desconhecida", () => {
+    const response = createSuccessResponse("hello-forward-1", "system.hello", {
+      protocolVersion: 1,
+      server: { kind: "desktop", name: "auri-desktop", version: "1.11.0" },
+      capabilities: ["work.resolve", "desktop.openAddWork", "library.sync"],
+    });
+
+    const parsed = parseResponse(response);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok || parsed.method !== "system.hello") {
+      throw new Error("Expected a successful system.hello response");
+    }
+
+    const understoodByOldConsumer = parsed.result.capabilities.filter((capability) =>
+      legacyKnownCapabilities.some((known) => known === capability),
+    );
+
+    expect(understoodByOldConsumer).toEqual([
+      "work.resolve",
+      "desktop.openAddWork",
+    ]);
+  });
+
+  test("NEW EXTENSION → OLD DESKTOP omite coverUrl sem a capability", () => {
+    const capabilitiesAdvertisedByOldDesktop = ["desktop.openAddWork"];
+    const supportsCoverUrl = capabilitiesAdvertisedByOldDesktop.includes(
+      "desktop.openAddWork.coverUrl",
+    );
+    const params = {
+      title: work.title,
+      pageUrl: pageContext.url,
+      ...(supportsCoverUrl ? { coverUrl } : {}),
+    };
+    const request = createRequest("legacy-desktop-1", "desktop.openAddWork", params);
+
+    expect(parseRequest(request)).toEqual(request);
+    expect(legacyDesktopOpenAddWorkParamsSchema.parse(request.params)).toEqual(params);
+    expect(request.params).not.toHaveProperty("coverUrl");
+  });
+
+  test("Desktop antigo rejeitaria coverUrl, justificando a capability específica", () => {
+    expect(
+      legacyDesktopOpenAddWorkParamsSchema.safeParse({
+        pageUrl: pageContext.url,
+        coverUrl,
+      }).success,
+    ).toBe(false);
+  });
+
+  test("coverUrl permanece fora de PageContext", () => {
+    expect(pageContextSchema.safeParse({ ...pageContext, coverUrl }).success).toBe(false);
   });
 });
 

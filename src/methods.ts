@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import {
-  CAPABILITIES,
   PROTOCOL_LIMITS,
   PROTOCOL_METHOD,
   PROTOCOL_VERSION,
@@ -9,6 +8,7 @@ import {
 import {
   capabilitySchema,
   chapterValueSchema,
+  coverUrlSchema,
   detectedChapterSchema,
   entityIdSchema,
   httpUrlSchema,
@@ -54,7 +54,7 @@ export const systemHelloResultSchema = z
     server: peerInfoSchema,
     capabilities: z
       .array(capabilitySchema)
-      .max(CAPABILITIES.length)
+      .max(PROTOCOL_LIMITS.capabilities)
       .refine((items) => new Set(items).size === items.length, {
         message: "Capabilities must be unique",
       }),
@@ -93,6 +93,7 @@ export const desktopOpenAddWorkParamsSchema = z
     canonicalUrl: httpUrlSchema.optional(),
     detectedChapter: detectedChapterSchema.optional(),
     sourceName: nameSchema.optional(),
+    coverUrl: coverUrlSchema.optional(),
   })
   .strict();
 export const desktopOpenAddWorkResultSchema = z

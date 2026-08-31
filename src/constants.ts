@@ -16,16 +16,23 @@ export const PROTOCOL_METHODS = Object.values(PROTOCOL_METHOD);
 
 export type ProtocolMethod = (typeof PROTOCOL_METHODS)[number];
 
-/** Funcionalidades opcionais negociadas após o handshake. */
-export const CAPABILITIES = [
+/** Funcionalidades conhecidas por esta versão do pacote. */
+export const KNOWN_CAPABILITIES = [
   "work.resolve",
   "work.open",
   "source.add",
   "progress.update",
   "desktop.openAddWork",
+  "desktop.openAddWork.coverUrl",
 ] as const;
 
-export type Capability = (typeof CAPABILITIES)[number];
+/** Alias mantido para compatibilidade com consumidores existentes. */
+export const CAPABILITIES = KNOWN_CAPABILITIES;
+
+export type KnownCapability = (typeof KNOWN_CAPABILITIES)[number];
+
+/** @deprecated Prefira KnownCapability para capabilities conhecidas. */
+export type Capability = KnownCapability;
 
 export const PEER_KINDS = ["extension", "desktop", "native-host"] as const;
 export type PeerKind = (typeof PEER_KINDS)[number];
@@ -55,11 +62,13 @@ export const PROTOCOL_LIMITS = {
   title: 512,
   chapter: 128,
   url: 8_192,
+  coverUrl: 8_192,
+  capability: 128,
   errorMessage: 1_024,
   errorDetailKeys: 16,
   errorDetailKey: 64,
   errorDetailString: 512,
   candidates: 20,
-  capabilities: CAPABILITIES.length,
+  capabilities: 64,
   supportedProtocolVersions: 16,
 } as const;
