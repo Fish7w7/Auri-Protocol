@@ -12,7 +12,7 @@ O framing do Native Messaging e todos os demais detalhes de I/O pertencem aos pr
 
 ## Versões
 
-- Package version: `0.1.3`, usada para releases e evolução da biblioteca.
+- Package version: `0.2.0`, usada para releases e evolução da biblioteca.
 - Protocol version: `1`, presente no wire como `protocolVersion`.
 
 A package version pode mudar sem alterar o protocolo. `protocolVersion` só aumenta quando houver uma mudança incompatível no formato wire. O pacote permanece `private: true` para impedir publicação acidental; isso não impede consumo local, por Git ou workspace. A publicação poderá ser habilitada depois que a distribuição do scope `@auri` for decidida.
@@ -67,7 +67,7 @@ Todos os objetos continuam estritos: campos desconhecidos, método, versão, par
 - `capabilitySchema` valida nomes recebidos no wire sem exigir que esta versão já os conheça.
 - `KnownCapability`, `knownCapabilitySchema` e `isKnownCapability` preservam autocomplete, validação e narrowing para o catálogo conhecido.
 
-Capabilities conhecidas: `work.resolve`, `work.open`, `source.add`, `progress.update`, `desktop.openAddWork` e `desktop.openAddWork.coverUrl`.
+Capabilities conhecidas: `work.resolve`, `work.context`, `work.open`, `source.add`, `progress.update`, `desktop.openAddWork` e `desktop.openAddWork.coverUrl`.
 
 Consumers devem ignorar capabilities desconhecidas. O array aceita no máximo 64 nomes únicos; cada nome tem até 128 caracteres e usa segmentos separados por ponto.
 
@@ -77,10 +77,21 @@ Consumers devem ignorar capabilities desconhecidas. O array aceita no máximo 64
 
 - `system.hello`: negocia protocolo, identidade e funcionalidades.
 - `work.resolve`: recebe `PageContext` e retorna `matched`, `not_found` ou `ambiguous`.
+- `work.context`: consulta o contexto de leitura de uma obra já resolvida. Retorna status, progresso, relação da página, estado da fonte e um destino explícito para continuar.
 - `work.open`: solicita que o Desktop mostre uma obra.
 - `desktop.openAddWork`: solicita a abertura do formulário real com um draft limitado. `coverUrl` é metadata HTTP(S) opcional e só deve ser enviada quando `desktop.openAddWork.coverUrl` for anunciada.
 - `source.add`: transporta a intenção de adicionar uma fonte sem definir preferência ou invariantes internas.
 - `progress.update`: transporta capítulo textual e contexto opcional; regressão, histórico e Undo continuam no Desktop.
+
+O fluxo de integração 2.0 é `system.hello → work.resolve → work.context`. O novo método é aditivo: a Extension deve chamá-lo somente quando o Desktop anunciar a capability `work.context`; caso contrário, usa o fluxo anterior.
+
+`work.context` recebe `workId` e um recorte estrito de `PageContext` com URL, URL canônica e capítulo detectado. O resultado usa o `UserStatus` real do domínio Auri, reutiliza `ChapterValue` para progresso e destino, e representa:
+
+- relação da página: `series_page`, `same`, `ahead`, `behind` ou `unknown`;
+- estado da fonte: `linked`, `unlinked` ou `ambiguous`;
+- `continueTarget` como URL HTTP(S) real devolvida pelo Desktop ou `null`.
+
+O protocolo não compara capítulos, resolve fontes nem constrói o destino de continuação. Essas decisões pertencem ao Desktop.
 
 ## Uso
 
@@ -120,6 +131,8 @@ const knownCapabilities = ["work.resolve", "library.sync"].filter(
 Também são exportados `parseRequest`, `parseResponse`, suas variantes `safeParse*`, schemas reutilizáveis e helpers `createSuccessResponse`/`createErrorResponse`.
 
 O mapa `protocolMethodSchemas` é a fonte de verdade para params e result. Assim, `ProtocolRequest<'progress.update'>` infere os params corretos e `ProtocolResult<'work.resolve'>` infere a união discriminada do resultado.
+
+A versão `0.2.0` continua usando `PROTOCOL_VERSION = 1`: o envelope e os métodos anteriores não mudaram; `work.context` e sua capability são extensões opcionais do wire v1.
 
 ## Erros
 

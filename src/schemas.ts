@@ -2,9 +2,12 @@ import { z } from "zod";
 
 import {
   KNOWN_CAPABILITIES,
+  PAGE_RELATIONS,
   PEER_KINDS,
   PROTOCOL_ERROR_CODES,
   PROTOCOL_LIMITS,
+  SOURCE_LINK_STATES,
+  USER_STATUSES,
 } from "./constants.js";
 
 const boundedNonEmptyString = (maximum: number) =>
@@ -69,6 +72,9 @@ export const isKnownCapability = (
 
 export const peerKindSchema = z.enum(PEER_KINDS);
 export const protocolErrorCodeSchema = z.enum(PROTOCOL_ERROR_CODES);
+export const userStatusSchema = z.enum(USER_STATUSES);
+export const pageRelationSchema = z.enum(PAGE_RELATIONS);
+export const sourceLinkStateSchema = z.enum(SOURCE_LINK_STATES);
 
 export const chapterValueSchema = z
   .object({

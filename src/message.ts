@@ -56,6 +56,7 @@ const errorEnvelope = <Method extends ProtocolMethod>(method: Method) =>
 const methodEntries = [
   PROTOCOL_METHOD.systemHello,
   PROTOCOL_METHOD.workResolve,
+  PROTOCOL_METHOD.workContext,
   PROTOCOL_METHOD.workOpen,
   PROTOCOL_METHOD.desktopOpenAddWork,
   PROTOCOL_METHOD.sourceAdd,
@@ -70,6 +71,10 @@ export const protocolRequestSchema = z.discriminatedUnion("method", [
   requestEnvelope(
     PROTOCOL_METHOD.workResolve,
     protocolMethodSchemas[PROTOCOL_METHOD.workResolve].params,
+  ),
+  requestEnvelope(
+    PROTOCOL_METHOD.workContext,
+    protocolMethodSchemas[PROTOCOL_METHOD.workContext].params,
   ),
   requestEnvelope(
     PROTOCOL_METHOD.workOpen,
@@ -99,6 +104,10 @@ export const protocolSuccessResponseSchema = z.discriminatedUnion("method", [
     protocolMethodSchemas[PROTOCOL_METHOD.workResolve].result,
   ),
   successEnvelope(
+    PROTOCOL_METHOD.workContext,
+    protocolMethodSchemas[PROTOCOL_METHOD.workContext].result,
+  ),
+  successEnvelope(
     PROTOCOL_METHOD.workOpen,
     protocolMethodSchemas[PROTOCOL_METHOD.workOpen].result,
   ),
@@ -123,6 +132,7 @@ export const protocolErrorResponseSchema = z.discriminatedUnion("method", [
   errorEnvelope(methodEntries[3]),
   errorEnvelope(methodEntries[4]),
   errorEnvelope(methodEntries[5]),
+  errorEnvelope(methodEntries[6]),
 ]);
 
 export const protocolResponseSchema = z.union([
@@ -177,6 +187,9 @@ export type ProtocolResponse<Method extends ProtocolMethod = ProtocolMethod> =
   | ProtocolErrorResponse<Method>;
 
 export type ProtocolMessage = ProtocolRequest | ProtocolResponse;
+
+export type WorkContextRequest = ProtocolRequest<"work.context">;
+export type WorkContextResponse = ProtocolResponse<"work.context">;
 
 export const parseRequest = (input: unknown): ProtocolRequest =>
   protocolRequestSchema.parse(input);

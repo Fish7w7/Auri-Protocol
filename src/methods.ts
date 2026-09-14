@@ -10,13 +10,17 @@ import {
   chapterValueSchema,
   coverUrlSchema,
   detectedChapterSchema,
+  domainSchema,
   entityIdSchema,
   httpUrlSchema,
   nameSchema,
   pageContextSchema,
+  pageRelationSchema,
   peerInfoSchema,
+  sourceLinkStateSchema,
   sourceSummarySchema,
   titleSchema,
+  userStatusSchema,
   workSummarySchema,
 } from "./schemas.js";
 
@@ -83,6 +87,67 @@ export const workResolveResultSchema = z.discriminatedUnion("status", [
     .strict(),
 ]);
 
+export const workContextPageParamsSchema = pageContextSchema
+  .pick({
+    url: true,
+    canonicalUrl: true,
+    detectedChapter: true,
+  })
+  .extend({
+    detectedChapter: detectedChapterSchema.nullable().optional(),
+  })
+  .strict();
+
+export const workContextParamsSchema = z
+  .object({
+    workId: entityIdSchema,
+    page: workContextPageParamsSchema,
+  })
+  .strict();
+
+export const workContextWorkSchema = z
+  .object({
+    id: entityIdSchema,
+    title: titleSchema,
+    userStatus: userStatusSchema,
+    progress: chapterValueSchema.nullable(),
+  })
+  .strict();
+
+export const workContextPageResultSchema = z
+  .object({
+    detectedChapter: detectedChapterSchema.nullable(),
+    relation: pageRelationSchema,
+  })
+  .strict();
+
+export const workContextSourceSchema = z
+  .object({
+    state: sourceLinkStateSchema,
+    matchedSourceId: entityIdSchema.optional(),
+    name: nameSchema.optional(),
+    domain: domainSchema.optional(),
+    seriesUrl: httpUrlSchema.optional(),
+    lastReadUrl: httpUrlSchema.optional(),
+  })
+  .strict();
+
+export const continueTargetSchema = z
+  .object({
+    url: httpUrlSchema,
+    chapter: chapterValueSchema.optional(),
+  })
+  .strict();
+
+export const workContextResultSchema = z
+  .object({
+    work: workContextWorkSchema,
+    page: workContextPageResultSchema,
+    source: workContextSourceSchema,
+    continueTarget: continueTargetSchema.nullable(),
+  })
+  .strict();
+
 export const workOpenParamsSchema = z.object({ workId: entityIdSchema }).strict();
 export const workOpenResultSchema = z.object({ opened: z.literal(true) }).strict();
 
@@ -137,6 +202,10 @@ export const protocolMethodSchemas = {
     params: workResolveParamsSchema,
     result: workResolveResultSchema,
   },
+  [PROTOCOL_METHOD.workContext]: {
+    params: workContextParamsSchema,
+    result: workContextResultSchema,
+  },
   [PROTOCOL_METHOD.workOpen]: {
     params: workOpenParamsSchema,
     result: workOpenResultSchema,
@@ -174,6 +243,13 @@ export type SystemHelloParams = ProtocolParams<"system.hello">;
 export type SystemHelloResult = ProtocolResult<"system.hello">;
 export type WorkResolveParams = ProtocolParams<"work.resolve">;
 export type WorkResolveResult = ProtocolResult<"work.resolve">;
+export type WorkContextParams = ProtocolParams<"work.context">;
+export type WorkContextResult = ProtocolResult<"work.context">;
+export type WorkContextPageParams = z.infer<typeof workContextPageParamsSchema>;
+export type WorkContextWork = z.infer<typeof workContextWorkSchema>;
+export type WorkContextPageResult = z.infer<typeof workContextPageResultSchema>;
+export type WorkContextSource = z.infer<typeof workContextSourceSchema>;
+export type ContinueTarget = z.infer<typeof continueTargetSchema>;
 export type WorkOpenParams = ProtocolParams<"work.open">;
 export type WorkOpenResult = ProtocolResult<"work.open">;
 export type DesktopOpenAddWorkParams = ProtocolParams<"desktop.openAddWork">;

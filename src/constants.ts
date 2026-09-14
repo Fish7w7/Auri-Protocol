@@ -6,6 +6,7 @@ export const MAX_PROTOCOL_MESSAGE_BYTES = 256 * 1024;
 export const PROTOCOL_METHOD = {
   systemHello: "system.hello",
   workResolve: "work.resolve",
+  workContext: "work.context",
   workOpen: "work.open",
   desktopOpenAddWork: "desktop.openAddWork",
   sourceAdd: "source.add",
@@ -19,6 +20,7 @@ export type ProtocolMethod = (typeof PROTOCOL_METHODS)[number];
 /** Funcionalidades conhecidas por esta versão do pacote. */
 export const KNOWN_CAPABILITIES = [
   "work.resolve",
+  "work.context",
   "work.open",
   "source.add",
   "progress.update",
@@ -33,6 +35,31 @@ export type KnownCapability = (typeof KNOWN_CAPABILITIES)[number];
 
 /** @deprecated Prefira KnownCapability para capabilities conhecidas. */
 export type Capability = KnownCapability;
+
+export const USER_STATUSES = [
+  "want_to_read",
+  "reading",
+  "paused",
+  "waiting",
+  "completed",
+  "dropped",
+] as const;
+
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const PAGE_RELATIONS = [
+  "series_page",
+  "same",
+  "ahead",
+  "behind",
+  "unknown",
+] as const;
+
+export type PageRelation = (typeof PAGE_RELATIONS)[number];
+
+export const SOURCE_LINK_STATES = ["linked", "unlinked", "ambiguous"] as const;
+
+export type SourceLinkState = (typeof SOURCE_LINK_STATES)[number];
 
 export const PEER_KINDS = ["extension", "desktop", "native-host"] as const;
 export type PeerKind = (typeof PEER_KINDS)[number];
