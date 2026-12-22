@@ -61,6 +61,7 @@ const methodEntries = [
   PROTOCOL_METHOD.desktopOpenAddWork,
   PROTOCOL_METHOD.sourceAdd,
   PROTOCOL_METHOD.progressUpdate,
+  PROTOCOL_METHOD.chaptersReport,
 ] as const;
 
 export const protocolRequestSchema = z.discriminatedUnion("method", [
@@ -91,6 +92,10 @@ export const protocolRequestSchema = z.discriminatedUnion("method", [
   requestEnvelope(
     PROTOCOL_METHOD.progressUpdate,
     protocolMethodSchemas[PROTOCOL_METHOD.progressUpdate].params,
+  ),
+  requestEnvelope(
+    PROTOCOL_METHOD.chaptersReport,
+    protocolMethodSchemas[PROTOCOL_METHOD.chaptersReport].params,
   ),
 ]);
 
@@ -123,6 +128,10 @@ export const protocolSuccessResponseSchema = z.discriminatedUnion("method", [
     PROTOCOL_METHOD.progressUpdate,
     protocolMethodSchemas[PROTOCOL_METHOD.progressUpdate].result,
   ),
+  successEnvelope(
+    PROTOCOL_METHOD.chaptersReport,
+    protocolMethodSchemas[PROTOCOL_METHOD.chaptersReport].result,
+  ),
 ]);
 
 export const protocolErrorResponseSchema = z.discriminatedUnion("method", [
@@ -133,6 +142,7 @@ export const protocolErrorResponseSchema = z.discriminatedUnion("method", [
   errorEnvelope(methodEntries[4]),
   errorEnvelope(methodEntries[5]),
   errorEnvelope(methodEntries[6]),
+  errorEnvelope(methodEntries[7]),
 ]);
 
 export const protocolResponseSchema = z.union([

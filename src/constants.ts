@@ -11,6 +11,7 @@ export const PROTOCOL_METHOD = {
   desktopOpenAddWork: "desktop.openAddWork",
   sourceAdd: "source.add",
   progressUpdate: "progress.update",
+  chaptersReport: "chapters.report",
 } as const;
 
 export const PROTOCOL_METHODS = Object.values(PROTOCOL_METHOD);
@@ -26,6 +27,7 @@ export const KNOWN_CAPABILITIES = [
   "progress.update",
   "desktop.openAddWork",
   "desktop.openAddWork.coverUrl",
+  "chapters.report",
 ] as const;
 
 /** Alias mantido para compatibilidade com consumidores existentes. */
@@ -98,4 +100,6 @@ export const PROTOCOL_LIMITS = {
   candidates: 20,
   capabilities: 64,
   supportedProtocolVersions: 16,
+  reportedChapters: 2_000,
+  reportedChapter: 64,
 } as const;

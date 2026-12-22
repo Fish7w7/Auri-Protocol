@@ -4,6 +4,8 @@ import type {
   Capability,
   DesktopOpenAddWorkParams,
   KnownCapability,
+  ChaptersReportParams,
+  ChaptersReportResult,
   ProgressUpdateParams,
   ProtocolRequest,
   ProtocolResult,
@@ -13,6 +15,8 @@ import type {
 
 test("ProtocolRequest infere os params pelo método", () => {
   expectTypeOf<ProtocolRequest<"progress.update">["params"]>().toEqualTypeOf<ProgressUpdateParams>();
+  expectTypeOf<ProtocolRequest<"chapters.report">["params"]["chapters"]>().toEqualTypeOf<ChaptersReportParams["chapters"]>();
+  expectTypeOf<ChaptersReportResult["pendingChapters"]>().toEqualTypeOf<number | null>();
   expectTypeOf<ProtocolRequest<"progress.update">["params"]["chapter"]["value"]>().toEqualTypeOf<string>();
 });
 

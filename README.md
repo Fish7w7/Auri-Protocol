@@ -12,7 +12,7 @@ O framing do Native Messaging e todos os demais detalhes de I/O pertencem aos pr
 
 ## Versões
 
-- Package version: `0.2.1`, usada para releases e evolução da biblioteca.
+- Package version: `0.3.0`, usada para releases e evolução da biblioteca.
 - Protocol version: `1`, presente no wire como `protocolVersion`.
 
 A package version pode mudar sem alterar o protocolo. `protocolVersion` só aumenta quando houver uma mudança incompatível no formato wire. O pacote permanece `private: true` para impedir publicação acidental; isso não impede consumo local, por Git ou workspace. A publicação poderá ser habilitada depois que a distribuição do scope `@auri` for decidida.
@@ -82,6 +82,7 @@ Consumers devem ignorar capabilities desconhecidas. O array aceita no máximo 64
 - `desktop.openAddWork`: solicita a abertura do formulário real com um draft limitado. `coverUrl` é metadata HTTP(S) opcional e só deve ser enviada quando `desktop.openAddWork.coverUrl` for anunciada.
 - `source.add`: transporta a intenção de adicionar uma fonte sem definir preferência ou invariantes internas.
 - `progress.update`: transporta capítulo textual e contexto opcional; regressão, histórico e Undo continuam no Desktop.
+- `chapters.report`: envia a lista de capítulos publicada que a pessoa está vendo na página da obra (até 2.000 rótulos de até 64 caracteres). Só deve ser usado quando o Desktop anunciar a capability `chapters.report`. O Desktop decide se aceita a página, monta os endereços dos capítulos e devolve a fonte usada, os capítulos aceitos e quantos há pra ler.
 
 O fluxo de integração 2.0 é `system.hello → work.resolve → work.context`. O novo método é aditivo: a Extension deve chamá-lo somente quando o Desktop anunciar a capability `work.context`; caso contrário, usa o fluxo anterior.
 
@@ -135,6 +136,8 @@ O mapa `protocolMethodSchemas` é a fonte de verdade para params e result. Assim
 A versão `0.2.0` continua usando `PROTOCOL_VERSION = 1`: o envelope e os métodos anteriores não mudaram; `work.context` e sua capability são extensões opcionais do wire v1.
 
 A versão `0.2.1` usa Zod 4.6.6 e mantém esses contratos. Os arrays têm limites aplicados antes da validação de itens. Os detalhes de erro também têm a quantidade de chaves limitada antes da validação dos valores.
+
+A versão `0.3.0` acrescenta `chapters.report` e sua capability, também como extensão opcional do wire v1 (`PROTOCOL_VERSION = 1`).
 
 ## Erros
 

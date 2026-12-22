@@ -192,6 +192,30 @@ export const progressUpdateResultSchema = z
   .object({ updated: z.literal(true) })
   .strict();
 
+/**
+ * Lista de capítulos publicada que a pessoa está vendo na página da obra. Só números ou rótulos:
+ * o Desktop monta os endereços a partir da fonte que ele já conhece.
+ */
+export const chaptersReportParamsSchema = z
+  .object({
+    workId: entityIdSchema,
+    pageUrl: httpUrlSchema,
+    chapters: z
+      .array(z.string().trim().min(1).max(PROTOCOL_LIMITS.reportedChapter))
+      .min(1)
+      .max(PROTOCOL_LIMITS.reportedChapters),
+  })
+  .strict();
+export const chaptersReportResultSchema = z
+  .object({
+    sourceId: entityIdSchema,
+    /** Capítulos distintos aceitos pelo Desktop. */
+    availableChapters: z.number().int().nonnegative(),
+    /** Capítulos pra ler depois do progresso salvo; `null` quando não dá para contar. */
+    pendingChapters: z.number().int().nonnegative().nullable(),
+  })
+  .strict();
+
 /** Fonte única de verdade para params e result de cada método. */
 export const protocolMethodSchemas = {
   [PROTOCOL_METHOD.systemHello]: {
@@ -221,6 +245,10 @@ export const protocolMethodSchemas = {
   [PROTOCOL_METHOD.progressUpdate]: {
     params: progressUpdateParamsSchema,
     result: progressUpdateResultSchema,
+  },
+  [PROTOCOL_METHOD.chaptersReport]: {
+    params: chaptersReportParamsSchema,
+    result: chaptersReportResultSchema,
   },
 } as const;
 
@@ -258,3 +286,5 @@ export type SourceAddParams = ProtocolParams<"source.add">;
 export type SourceAddResult = ProtocolResult<"source.add">;
 export type ProgressUpdateParams = ProtocolParams<"progress.update">;
 export type ProgressUpdateResult = ProtocolResult<"progress.update">;
+export type ChaptersReportParams = ProtocolParams<"chapters.report">;
+export type ChaptersReportResult = ProtocolResult<"chapters.report">;

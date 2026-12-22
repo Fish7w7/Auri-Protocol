@@ -401,3 +401,36 @@ describe("helpers", () => {
     expect(() => createRequest("", "work.open", { workId: work.id })).toThrow();
   });
 });
+
+describe("chapters.report", () => {
+  const params = { workId: "work-1", pageUrl: "https://toonlivre.net/casa-da-masmorra", chapters: ["1", "2", "40.5", "Especial"] };
+
+  test("aceita a lista e o resultado com contagem opcional", () => {
+    const request = createRequest("chapters-1", "chapters.report", params);
+    expect(parseRequest(request)).toEqual(request);
+    for (const pendingChapters of [3, null]) {
+      const response = createSuccessResponse("chapters-1", "chapters.report", { sourceId: "source-1", availableChapters: 4, pendingChapters });
+      expect(parseResponse(response)).toEqual(response);
+    }
+  });
+
+  test("rejeita lista vazia, grande demais, rótulos longos e campos extras", () => {
+    const invalid = [
+      { ...params, chapters: [] },
+      { ...params, chapters: Array.from({ length: 2_001 }, (_, index) => String(index)) },
+      { ...params, chapters: ["x".repeat(65)] },
+      { ...params, chapters: ["   "] },
+      { ...params, pageUrl: "file:///C:/obra.html" },
+      { ...params, urls: [] },
+    ];
+    for (const value of invalid) {
+      expect(safeParseProtocolMessage({ protocolVersion: 1, kind: "request", id: "c", method: "chapters.report", params: value }).success).toBe(false);
+    }
+  });
+
+  test("é uma capability conhecida e cabe no limite recomendado de mensagem", () => {
+    expect(CAPABILITIES).toContain("chapters.report");
+    const largest = createRequest("chapters-2", "chapters.report", { ...params, chapters: Array.from({ length: 2_000 }, () => "9".repeat(64)) });
+    expect(new TextEncoder().encode(JSON.stringify(largest)).length).toBeLessThan(MAX_PROTOCOL_MESSAGE_BYTES);
+  });
+});
