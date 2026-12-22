@@ -1,12 +1,13 @@
 {
   "name": "@auri/protocol",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Contrato de comunicação tipado e validado do ecossistema Auri.",
   "private": true,
   "type": "module",
   "sideEffects": false,
   "files": [
     "dist",
+    "src",
     "README.md"
   ],
   "main": "./dist/index.cjs",
@@ -26,7 +27,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "zod": "^3.25.76"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "tsup": "^8.5.0",

@@ -28,10 +28,13 @@ const createHttpUrlSchema = (maximum: number) =>
     .string()
     .min(1)
     .max(maximum)
-    .url()
     .refine((value) => {
-      const protocol = new URL(value).protocol;
-      return protocol === "http:" || protocol === "https:";
+      try {
+        const protocol = new URL(value).protocol;
+        return protocol === "http:" || protocol === "https:";
+      } catch {
+        return false;
+      }
     }, "Must be an HTTP(S) URL");
 
 export const httpUrlSchema = createHttpUrlSchema(PROTOCOL_LIMITS.url);
@@ -151,15 +154,25 @@ const protocolErrorDetailValueSchema = z.union([
   z.null(),
 ]);
 
+const protocolErrorDetailRecordSchema = z.record(
+  z.string().min(1).max(PROTOCOL_LIMITS.errorDetailKey),
+  protocolErrorDetailValueSchema,
+);
+
 export const protocolErrorDetailsSchema = z
-  .record(
-    z.string().min(1).max(PROTOCOL_LIMITS.errorDetailKey),
-    protocolErrorDetailValueSchema,
-  )
-  .refine(
-    (details) => Object.keys(details).length <= PROTOCOL_LIMITS.errorDetailKeys,
-    `Must contain at most ${PROTOCOL_LIMITS.errorDetailKeys} keys`,
-  );
+  .custom<Record<string, z.input<typeof protocolErrorDetailValueSchema>>>((value) => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+
+    let keyCount = 0;
+    for (const key in value) {
+      if (key !== "__proto__" && ++keyCount > PROTOCOL_LIMITS.errorDetailKeys) return false;
+    }
+
+    // Zod 3 validated this key's value and dropped the key from the result.
+    const descriptor = Object.getOwnPropertyDescriptor(value, "__proto__");
+    return !descriptor?.enumerable || protocolErrorDetailValueSchema.safeParse(descriptor.value).success;
+  }, `Must be a record with at most ${PROTOCOL_LIMITS.errorDetailKeys} keys`)
+  .pipe(protocolErrorDetailRecordSchema);
 
 export type ProtocolErrorDetails = z.infer<typeof protocolErrorDetailsSchema>;
 

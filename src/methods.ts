@@ -43,7 +43,7 @@ export const systemHelloParamsSchema = z
   .object({
     client: peerInfoSchema,
     supportedProtocolVersions: z
-      .array(z.number().int().positive())
+      .array(z.number().positive().refine(Number.isInteger, "Must be an integer"))
       .min(1)
       .max(PROTOCOL_LIMITS.supportedProtocolVersions)
       .refine((versions) => new Set(versions).size === versions.length, {

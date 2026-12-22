@@ -196,14 +196,14 @@ export const parseRequest = (input: unknown): ProtocolRequest =>
 
 export const safeParseRequest = (
   input: unknown,
-): z.SafeParseReturnType<unknown, ProtocolRequest> => protocolRequestSchema.safeParse(input);
+): z.ZodSafeParseResult<ProtocolRequest> => protocolRequestSchema.safeParse(input);
 
 export const parseResponse = (input: unknown): ProtocolResponse =>
   protocolResponseSchema.parse(input);
 
 export const safeParseResponse = (
   input: unknown,
-): z.SafeParseReturnType<unknown, ProtocolResponse> =>
+): z.ZodSafeParseResult<ProtocolResponse> =>
   protocolResponseSchema.safeParse(input);
 
 export const parseProtocolMessage = (input: unknown): ProtocolMessage =>
@@ -211,7 +211,7 @@ export const parseProtocolMessage = (input: unknown): ProtocolMessage =>
 
 export const safeParseProtocolMessage = (
   input: unknown,
-): z.SafeParseReturnType<unknown, ProtocolMessage> =>
+): z.ZodSafeParseResult<ProtocolMessage> =>
   protocolMessageSchema.safeParse(input);
 
 export const createRequest = <Method extends ProtocolMethod>(

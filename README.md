@@ -12,7 +12,7 @@ O framing do Native Messaging e todos os demais detalhes de I/O pertencem aos pr
 
 ## Versões
 
-- Package version: `0.2.0`, usada para releases e evolução da biblioteca.
+- Package version: `0.2.1`, usada para releases e evolução da biblioteca.
 - Protocol version: `1`, presente no wire como `protocolVersion`.
 
 A package version pode mudar sem alterar o protocolo. `protocolVersion` só aumenta quando houver uma mudança incompatível no formato wire. O pacote permanece `private: true` para impedir publicação acidental; isso não impede consumo local, por Git ou workspace. A publicação poderá ser habilitada depois que a distribuição do scope `@auri` for decidida.
@@ -133,6 +133,8 @@ Também são exportados `parseRequest`, `parseResponse`, suas variantes `safePar
 O mapa `protocolMethodSchemas` é a fonte de verdade para params e result. Assim, `ProtocolRequest<'progress.update'>` infere os params corretos e `ProtocolResult<'work.resolve'>` infere a união discriminada do resultado.
 
 A versão `0.2.0` continua usando `PROTOCOL_VERSION = 1`: o envelope e os métodos anteriores não mudaram; `work.context` e sua capability são extensões opcionais do wire v1.
+
+A versão `0.2.1` usa Zod 4.6.6 e mantém esses contratos. Os arrays têm limites aplicados antes da validação de itens. Os detalhes de erro também têm a quantidade de chaves limitada antes da validação dos valores.
 
 ## Erros
 
