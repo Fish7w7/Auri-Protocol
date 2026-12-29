@@ -12,6 +12,8 @@ export const PROTOCOL_METHOD = {
   sourceAdd: "source.add",
   progressUpdate: "progress.update",
   chaptersReport: "chapters.report",
+  progressUndo: "progress.undo",
+  chaptersNext: "chapters.next",
 } as const;
 
 export const PROTOCOL_METHODS = Object.values(PROTOCOL_METHOD);
@@ -28,6 +30,8 @@ export const KNOWN_CAPABILITIES = [
   "desktop.openAddWork",
   "desktop.openAddWork.coverUrl",
   "chapters.report",
+  "progress.undo",
+  "chapters.next",
 ] as const;
 
 /** Alias mantido para compatibilidade com consumidores existentes. */

@@ -434,3 +434,28 @@ describe("chapters.report", () => {
     expect(new TextEncoder().encode(JSON.stringify(largest)).length).toBeLessThan(MAX_PROTOCOL_MESSAGE_BYTES);
   });
 });
+
+describe("progress.undo e chapters.next", () => {
+  const chapter = { value: "230", numericValue: 230 };
+  const cases = [
+    ["progress.undo", { workId: "work-1", from: chapter }, [{ progress: { value: "196", numericValue: 196 } }, { progress: null }]],
+    ["chapters.next", { workId: "work-1", pageUrl: "https://site.test/obra/230", chapter }, [{ next: { url: "https://site.test/obra/231", chapter: { value: "231", numericValue: 231 } } }, { next: null }]],
+  ] as const;
+
+  test.each(cases)("%s transporta pedido, resultado e erro", (method, params, results) => {
+    expect(CAPABILITIES).toContain(method);
+    expect(safeParseProtocolMessage(createRequest("n-1", method, params)).success).toBe(true);
+    for (const result of results) expect(safeParseProtocolMessage(createSuccessResponse("n-1", method, result as never)).success).toBe(true);
+    expect(safeParseProtocolMessage(createErrorResponse("n-1", method, { code: "CONFLICT", message: "Mudou." })).success).toBe(true);
+  });
+
+  test("recusa campos ausentes, extras e endereços que não são HTTP(S)", () => {
+    const request = (method: string, params: unknown) => safeParseProtocolMessage({ protocolVersion: 1, kind: "request", id: "n", method, params }).success;
+    expect(request("progress.undo", { workId: "work-1" })).toBe(false);
+    expect(request("progress.undo", { workId: "work-1", from: chapter, historyId: "h" })).toBe(false);
+    expect(request("chapters.next", { workId: "work-1", pageUrl: "file:///c:/obra", chapter })).toBe(false);
+    const response = { protocolVersion: 1, kind: "response", id: "n", method: "chapters.next", ok: true };
+    expect(safeParseProtocolMessage({ ...response, result: { next: { url: "javascript:alert(1)", chapter } } }).success).toBe(false);
+    expect(safeParseProtocolMessage({ ...response, result: { next: { url: "https://site.test/231" } } }).success).toBe(false);
+  });
+});

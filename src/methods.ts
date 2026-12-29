@@ -216,6 +216,30 @@ export const chaptersReportResultSchema = z
   })
   .strict();
 
+/**
+ * Desfaz a última mudança de progresso da obra. `from` é o capítulo que o cliente vê salvo: se a obra
+ * mudou depois disso, o Desktop recusa com `CONFLICT` em vez de desfazer outra coisa.
+ */
+export const progressUndoParamsSchema = z
+  .object({ workId: entityIdSchema, from: chapterValueSchema })
+  .strict();
+export const progressUndoResultSchema = z
+  .object({ progress: chapterValueSchema.nullable() })
+  .strict();
+
+/**
+ * Capítulo publicado logo depois de `chapter`, na mesma fonte da página. Vem da última lista que o
+ * Desktop conhece, sem consultar o site; `null` quando não há um próximo confirmado.
+ */
+export const chaptersNextParamsSchema = z
+  .object({ workId: entityIdSchema, pageUrl: httpUrlSchema, chapter: chapterValueSchema })
+  .strict();
+export const chaptersNextResultSchema = z
+  .object({
+    next: z.object({ url: httpUrlSchema, chapter: chapterValueSchema }).strict().nullable(),
+  })
+  .strict();
+
 /** Fonte única de verdade para params e result de cada método. */
 export const protocolMethodSchemas = {
   [PROTOCOL_METHOD.systemHello]: {
@@ -249,6 +273,14 @@ export const protocolMethodSchemas = {
   [PROTOCOL_METHOD.chaptersReport]: {
     params: chaptersReportParamsSchema,
     result: chaptersReportResultSchema,
+  },
+  [PROTOCOL_METHOD.progressUndo]: {
+    params: progressUndoParamsSchema,
+    result: progressUndoResultSchema,
+  },
+  [PROTOCOL_METHOD.chaptersNext]: {
+    params: chaptersNextParamsSchema,
+    result: chaptersNextResultSchema,
   },
 } as const;
 
@@ -288,3 +320,7 @@ export type ProgressUpdateParams = ProtocolParams<"progress.update">;
 export type ProgressUpdateResult = ProtocolResult<"progress.update">;
 export type ChaptersReportParams = ProtocolParams<"chapters.report">;
 export type ChaptersReportResult = ProtocolResult<"chapters.report">;
+export type ProgressUndoParams = ProtocolParams<"progress.undo">;
+export type ProgressUndoResult = ProtocolResult<"progress.undo">;
+export type ChaptersNextParams = ProtocolParams<"chapters.next">;
+export type ChaptersNextResult = ProtocolResult<"chapters.next">;

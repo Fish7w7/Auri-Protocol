@@ -67,7 +67,7 @@ Todos os objetos continuam estritos: campos desconhecidos, método, versão, par
 - `capabilitySchema` valida nomes recebidos no wire sem exigir que esta versão já os conheça.
 - `KnownCapability`, `knownCapabilitySchema` e `isKnownCapability` preservam autocomplete, validação e narrowing para o catálogo conhecido.
 
-Capabilities conhecidas: `work.resolve`, `work.context`, `work.open`, `source.add`, `progress.update`, `desktop.openAddWork` e `desktop.openAddWork.coverUrl`.
+Capabilities conhecidas: `work.resolve`, `work.context`, `work.open`, `source.add`, `progress.update`, `desktop.openAddWork`, `desktop.openAddWork.coverUrl`, `chapters.report`, `progress.undo` e `chapters.next`.
 
 Consumers devem ignorar capabilities desconhecidas. O array aceita no máximo 64 nomes únicos; cada nome tem até 128 caracteres e usa segmentos separados por ponto.
 
@@ -83,6 +83,10 @@ Consumers devem ignorar capabilities desconhecidas. O array aceita no máximo 64
 - `source.add`: transporta a intenção de adicionar uma fonte sem definir preferência ou invariantes internas.
 - `progress.update`: transporta capítulo textual e contexto opcional; regressão, histórico e Undo continuam no Desktop.
 - `chapters.report`: envia a lista de capítulos publicada que a pessoa está vendo na página da obra (até 2.000 rótulos de até 64 caracteres). Só deve ser usado quando o Desktop anunciar a capability `chapters.report`. O Desktop decide se aceita a página, monta os endereços dos capítulos e devolve a fonte usada, os capítulos aceitos e quantos há pra ler.
+- `progress.undo`: desfaz a última mudança de progresso da obra. `from` é o capítulo que o cliente vê salvo; se o progresso mudou depois, o Desktop recusa com `CONFLICT`.
+- `chapters.next`: devolve o capítulo publicado logo depois do informado, na mesma fonte da página, ou `null`. Usa a última lista conhecida pelo Desktop, sem consultar o site.
+
+`progress.undo` e `chapters.next` são opcionais: use-os somente quando a capability de mesmo nome for anunciada.
 
 O fluxo de integração 2.0 é `system.hello → work.resolve → work.context`. O novo método é aditivo: a Extension deve chamá-lo somente quando o Desktop anunciar a capability `work.context`; caso contrário, usa o fluxo anterior.
 
